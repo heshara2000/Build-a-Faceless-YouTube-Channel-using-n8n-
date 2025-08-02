@@ -1,0 +1,657 @@
+{
+  "name": "Faceless YT Channel 1",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"idea\": \"5 surprising facts about AI in 2025\"\n}",
+        "options": {}
+      },
+      "id": "e65531c9-0f2c-4762-828a-fe1488c09b5b",
+      "name": "Manual Input",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -560,
+        -96
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI content researcher. \nUse the Tavily Web Search results to gather the latest information about the topic: \"{{ $json['idea'] }}\".\nSummarize the key points in 100 words, focusing on trends or recent updates. \nFormat it as a concise, engaging paragraph suitable for a YouTube video script. Now only return the key points and don't do any commentary.",
+        "options": {
+          "systemMessage": "You are a helpful AI video scriptwriter. Your job is to create short, catchy, and fact-based content for YouTube videos based on user input and web search data."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -352,
+        -96
+      ],
+      "id": "ca18d9bd-2016-4292-9301-089c4477733e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        160
+      ],
+      "id": "046f41c0-ea40-4d01-87ae-428e48ec16a9",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "F2DaFiwpNO3FhIN5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"query\": \"what are the latest update in AGI field?\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        -160,
+        160
+      ],
+      "id": "d8f56ad9-8506-4a06-866b-a2bb016cd987",
+      "name": "Tavily Web Search"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepgram.com/v1/speak?model=aura-2-thalia-en",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token 3fdfe7ac2e3c54a00286f12ca7b2381a94dbcf81"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{ $json.output }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        48,
+        -240
+      ],
+      "id": "e6afdb14-bdfc-4423-b381-c980d086e695",
+      "name": "DeepGram TTS"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.pexels.com/v1/search?query={{ $('Manual Input').item.json.idea }}&per_page=6",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "oFAkgPAc7LdRxVVO8ngEYD47G245EIxc5seT2uT3NXjXhjyf2Bju1nyv"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        48,
+        112
+      ],
+      "id": "bf942bd4-ef77-41da-b9e9-51692f4e817c",
+      "name": "Pexels Stock Images"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        112
+      ],
+      "id": "b2d8a647-63a3-4576-99ec-075e1bd8b523",
+      "name": "Download all Stock Images"
+    },
+    {
+      "parameters": {
+        "jsCode": "const images = [];\n\nif ($json.photos) {\n  for (let i = 0; i < $json.photos.length; i++) {\n    images.push({ \n      url: $json.photos[i].src.original, \n      index: i + 1 \n    });\n  }\n}\n\nreturn images.map(img => ({ json: img }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        112
+      ],
+      "id": "e03d9754-578c-4aa9-9da8-fa634204676b",
+      "name": "Fetch all image URLs"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://kdhtacjclvusntlszipb.supabase.co/storage/v1/object/audio-file/{{ $now() }}-tts.mp3?upsert=true",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaHRhY2pjbHZ1c250bHN6aXBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI4NTcyMzcsImV4cCI6MjA2ODQzMzIzN30.eAqsTNORekugEc8bOsF-XlL_b7tqMq-l4blmiubhpvw"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaHRhY2pjbHZ1c250bHN6aXBiIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1Mjg1NzIzNywiZXhwIjoyMDY4NDMzMjM3fQ.MuJd77UQEJN3dnmYNmQQEBCyZ7YpDHpJlFLN-16vKsg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        -240
+      ],
+      "id": "48c46270-70f8-4a13-b2e2-565317a054f2",
+      "name": "Supabase Storage"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1) Grab all merged items\nconst items = $input.all();\n\n// 2) Pull out the one audio URL\nconst audioItem = items.find(item => !!item.json.publicUrl);\nif (!audioItem) {\n  throw new Error('Audio URL not found!');\n}\nconst audioUrl = audioItem.json.publicUrl.trim();\n\n// 3) Collect + sort your images\nconst imageItems = items\n  .filter(item => !!item.json.url)\n  .sort((a, b) => a.json.index - b.json.index);\n\n// 4) Build Shotstack “clips” for each image\n//    Here we give each image a 5 s duration, back‑to‑back.\nconst clips = imageItems.map((item, i) => ({\n  asset: { type: 'image', src: item.json.url },\n  start: i * 5,    // each clip starts 5 s after the previous\n  length: 5        // 5 s long\n}));\n\n// 5) Assemble the full payload with singular \"soundtrack\"\nconst payload = {\n  timeline: {\n    soundtrack: {\n      src: audioUrl,\n      effect: 'fadeInFadeOut'\n    },\n    tracks: [\n      { clips }\n    ]\n  },\n  output: {\n    format: 'mp4',\n    resolution: 'sd'\n  }\n};\n\n// 6) Return as a single JSON object for your HTTP Request node\nreturn [{ json: payload }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -80
+      ],
+      "id": "5b8b496d-1cd1-4d23-a76e-d04e7e5f4daa",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "201ea148-3685-474a-a0bd-6d6ee5c86bb6",
+              "name": "publicUrl",
+              "value": "=https://kdhtacjclvusntlszipb.supabase.co/storage/v1/object/public/{{$json[\"Key\"]}}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        -240
+      ],
+      "id": "4fa42ad2-88f8-48d6-916f-abc1bcab9514",
+      "name": "Extracting Public URL from Supabase"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -752,
+        -96
+      ],
+      "id": "63ddaa93-f578-48e0-aebd-6fb86d49388d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        576,
+        -80
+      ],
+      "id": "a2bbdf97-1480-418d-a182-ac9b685cb663",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1152,
+        -80
+      ],
+      "id": "fab18a9c-9cf4-42d7-a50a-2a360e6554fd",
+      "name": "Wait",
+      "webhookId": "f00707b3-d573-45e4-a62b-0f73dc103773"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      videoUrl: $json[\"response\"][\"url\"]\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        -80
+      ],
+      "id": "ae716aee-d000-4cf9-8af0-32ee4f5a8c12",
+      "name": "Extract URL"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.shotstack.io/v1/render",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "cljSd31mbDjJnuKgIOsKaIVjLXoDKfuvdWnmtF9J"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"timeline\": {\n    \"soundtrack\": {\n      \"src\": \"https://kdhtacjclvusntlszipb.supabase.co/storage/v1/object/public/audio-file/-tts.mp3\",\n      \"effect\": \"fadeInFadeOut\"\n    },\n    \"tracks\": [\n      {\n        \"clips\": [\n          {\n            \"asset\": {\n              \"type\": \"image\",\n              \"src\": \"https://images.pexels.com/photos/276452/pexels-photo-276452.jpeg\"\n            },\n            \"start\": 0,\n            \"length\": 5\n          },\n          {\n            \"asset\": {\n              \"type\": \"image\",\n              \"src\": \"https://images.pexels.com/photos/8438980/pexels-photo-8438980.jpeg\"\n            },\n            \"start\": 5,\n            \"length\": 5\n          },\n          {\n            \"asset\": {\n              \"type\": \"image\",\n              \"src\": \"https://images.pexels.com/photos/8438973/pexels-photo-8438973.jpeg\"\n            },\n            \"start\": 10,\n            \"length\": 5\n          },\n          {\n            \"asset\": {\n              \"type\": \"image\",\n              \"src\": \"https://images.pexels.com/photos/8438972/pexels-photo-8438972.jpeg\"\n            },\n            \"start\": 15,\n            \"length\": 5\n          },\n          {\n            \"asset\": {\n              \"type\": \"image\",\n              \"src\": \"https://images.pexels.com/photos/8294843/pexels-photo-8294843.jpeg\"\n            },\n            \"start\": 20,\n            \"length\": 5\n          },\n          {\n            \"asset\": {\n              \"type\": \"image\",\n              \"src\": \"https://images.pexels.com/photos/8439061/pexels-photo-8439061.jpeg\"\n            },\n            \"start\": 25,\n            \"length\": 5\n          }\n        ]\n      }\n    ]\n  },\n  \"output\": {\n    \"format\": \"mp4\",\n    \"resolution\": \"sd\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        944,
+        -80
+      ],
+      "id": "56d86cd5-b4e4-454a-87b9-7d76df1ae514",
+      "name": "Submit Job to Shotstack"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.shotstack.io/v1/render/{{ $json[\"response\"][\"id\"] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "cljSd31mbDjJnuKgIOsKaIVjLXoDKfuvdWnmtF9J"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        -80
+      ],
+      "id": "86185d2a-0e33-484d-bee1-f01debbc2b80",
+      "name": "Get Rendered Response from Shotstack"
+    },
+    {
+      "parameters": {
+        "url": "={{$json[\"videoUrl\"]}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "output"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1728,
+        -80
+      ],
+      "id": "dab64aab-b1e3-4638-800f-be33d6808c20",
+      "name": "Download Video"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "=AI Trends 2025",
+        "regionCode": "IN",
+        "categoryId": "28",
+        "binaryProperty": "output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        0
+      ],
+      "id": "b01e0d47-e75d-4224-b48f-da911295e90c",
+      "name": "Upload a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "QUp9Q3gPst68HNUC",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://kdhtacjclvusntlszipb.supabase.co/storage/v1/object/outputvid/output-{{$binary.output.fileName}}.mp4?upsert=true",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaHRhY2pjbHZ1c250bHN6aXBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI4NTcyMzcsImV4cCI6MjA2ODQzMzIzN30.eAqsTNORekugEc8bOsF-XlL_b7tqMq-l4blmiubhpvw"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaHRhY2pjbHZ1c250bHN6aXBiIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1Mjg1NzIzNywiZXhwIjoyMDY4NDMzMjM3fQ.MuJd77UQEJN3dnmYNmQQEBCyZ7YpDHpJlFLN-16vKsg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1936,
+        -320
+      ],
+      "id": "557a708f-7d9d-48ab-b80e-5707dfe7e2d8",
+      "name": "Upload Video to Supabase"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Input": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Web Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "DeepGram TTS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pexels Stock Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pexels Stock Images": {
+      "main": [
+        [
+          {
+            "node": "Fetch all image URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch all image URLs": {
+      "main": [
+        [
+          {
+            "node": "Download all Stock Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepGram TTS": {
+      "main": [
+        [
+          {
+            "node": "Supabase Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download all Stock Images": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Supabase Storage": {
+      "main": [
+        [
+          {
+            "node": "Extracting Public URL from Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracting Public URL from Supabase": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Manual Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Submit Job to Shotstack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Rendered Response from Shotstack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Job to Shotstack": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Rendered Response from Shotstack": {
+      "main": [
+        [
+          {
+            "node": "Extract URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract URL": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Upload Video to Supabase",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Video to Supabase": {
+      "main": [
+        []
+      ]
+    },
+    "Upload a video": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4ee7418e-5e5b-4735-abf1-cafedfcdc1a5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3cf1c6c85346d867e25a38c1dcfebea24024ea9e9d91ea08d9ffd0fb3bedc1ac"
+  },
+  "id": "kGNiOUKGRTuSgqVI",
+  "tags": []
+}
